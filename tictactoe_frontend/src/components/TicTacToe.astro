@@ -14,6 +14,12 @@ Acceptance Criteria:
 GxP Impact: NO - client-only game; no persistence, no critical records.
 Risk Level: LOW
 Validation Protocol: N/A (no backend persistence)
+-----------------------------------------------------------------------------
+Change Request (UI Symbol Update):
+- Replace visible X/O letters with inline SVG icons
+  - 'X' -> Chess Knight icon (primary color)
+  - 'O' -> Chess Queen icon (secondary/amber color)
+- Preserve game logic and accessibility, add aria-labels/sr-only for icon names.
 ============================================================================
 */
 import "../styles/theme.css";
@@ -55,7 +61,7 @@ import "../styles/theme.css";
 
     <footer class="footer">
       <div id="turn-indicator" class="badge turn-x" aria-live="polite" data-testid="turn-badge">
-        Turn: X
+        Turn: Knight
       </div>
       <div style="display: flex; gap: 8px;">
         <button type="button" id="reset" class="btn btn-primary" data-testid="reset-btn" aria-label="Reset game">
@@ -107,14 +113,16 @@ import "../styles/theme.css";
     function updateStatus() {
       /** This aria-live region is the user-facing status line */
       if (gameOver) return;
-      statusEl.textContent = `Next turn: ${player}`;
+      const piece = player === 'X' ? 'Knight' : 'Queen';
+      statusEl.textContent = `Next turn: ${piece}`;
       updateTurnBadge();
     }
 
     /** Update the colored turn badge */
     function updateTurnBadge() {
       if (!turnBadge) return;
-      turnBadge.textContent = `Turn: ${player}`;
+      const piece = player === 'X' ? 'Knight' : 'Queen';
+      turnBadge.textContent = `Turn: ${piece}`;
       turnBadge.classList.toggle('turn-x', player === 'X');
       turnBadge.classList.toggle('turn-o', player === 'O');
     }
@@ -132,6 +140,32 @@ import "../styles/theme.css";
       return { winner: null, draw: isDraw };
     }
 
+    /**
+     * Return an SVG string for a given cell value.
+     * 'X' => Knight (primary); 'O' => Queen (secondary); '' => ''
+     */
+    function iconFor(val) {
+      if (val === 'X') {
+        // Knight icon, centered, primary color
+        return `
+          <span class="sr-only">Knight</span>
+          <svg class="piece piece-knight" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 20h12v-2H8v-1.5c0-1.933 1.567-3.5 3.5-3.5h1a3.5 3.5 0 0 0 3.5-3.5V6.9c0-.6-.24-1.17-.66-1.59L13.5 2.5 10 4 7.5 6.5 9 8l-2 2 .5 3.5L6 15v3h2v2H6z" fill="currentColor"/>
+          </svg>
+        `;
+      }
+      if (val === 'O') {
+        // Queen icon, centered, secondary color
+        return `
+          <span class="sr-only">Queen</span>
+          <svg class="piece piece-queen" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 3a1.5 1.5 0 1 1 0 3c-.23 0-.45-.04-.66-.11l-1.7 2.55 2.03 1.52 2.03-1.52-1.7-2.55A1.47 1.47 0 0 1 12 6a1.5 1.5 0 1 1 0-3zm-6 6 2.2 6H15.8L18 9l-3 2-3-3-3 3-3-2zm-1 10h14v-2H5v2z" fill="currentColor"/>
+          </svg>
+        `;
+      }
+      return '';
+    }
+
     /** Highlight a winning line on the UI */
     function highlightWin(line) {
       if (!line) return;
@@ -146,9 +180,14 @@ import "../styles/theme.css";
       const cells = boardEl.querySelectorAll('.cell');
       cells.forEach((btn, idx) => {
         const val = board[idx] || '';
-        btn.textContent = val;
-        btn.setAttribute('aria-label', `Cell ${idx + 1}${val ? `, ${val}` : ''}`);
+        // Use icons instead of text; keep layout stable by fixed-size SVGs
+        btn.innerHTML = iconFor(val);
+        const contentLabel = val === 'X' ? ', Knight' : val === 'O' ? ', Queen' : '';
+        btn.setAttribute('aria-label', `Cell ${idx + 1}${contentLabel}`);
         btn.disabled = !!val || gameOver;
+        // Apply player color class to the button for consistent theming
+        btn.classList.toggle('cell-x', val === 'X');
+        btn.classList.toggle('cell-o', val === 'O');
       });
     }
 
@@ -170,7 +209,8 @@ import "../styles/theme.css";
       const state = getWinnerState();
       if (state.winner) {
         gameOver = true;
-        statusEl.textContent = `Winner: ${state.winner} 🎉`;
+        const winnerPiece = state.winner === 'X' ? 'Knight' : 'Queen';
+        statusEl.textContent = `Winner: ${winnerPiece} 🎉`;
         highlightWin(state.line);
         // Placeholder: Audit trail hook could be inserted here in a regulated system.
         return;
@@ -190,7 +230,7 @@ import "../styles/theme.css";
       board = Array(9).fill('');
       player = 'X';
       gameOver = false;
-      statusEl.textContent = 'Game reset. X begins.';
+      statusEl.textContent = 'Game reset. Knight begins.';
       const cells = boardEl.querySelectorAll('.cell');
       cells.forEach((btn) => btn.classList.remove('winning'));
       render();
@@ -201,12 +241,13 @@ import "../styles/theme.css";
     boardEl.addEventListener('click', (e) => {
       const target = e.target;
       if (!(target instanceof HTMLElement)) return;
-      if (target.classList.contains('cell')) {
-        const idxAttr = target.getAttribute('data-index');
-        const idx = Number(idxAttr);
-        if (!Number.isNaN(idx)) {
-          handleMove(idx);
-        }
+      // Support clicking on SVG or its children inside the button
+      const button = target.classList.contains('cell') ? target : target.closest('.cell');
+      if (!button) return;
+      const idxAttr = button.getAttribute('data-index');
+      const idx = Number(idxAttr);
+      if (!Number.isNaN(idx)) {
+        handleMove(idx);
       }
     });
 
@@ -227,7 +268,7 @@ import "../styles/theme.css";
     resetBtn?.addEventListener('click', resetGame);
 
     // Initialize UI
-    statusEl.textContent = 'X begins. Make your move!';
+    statusEl.textContent = 'Knight begins. Make your move!';
     render();
     updateTurnBadge();
   }
@@ -248,8 +289,8 @@ import "../styles/theme.css";
   // ============================================================================
   // UNIT TESTS (Placeholder notes)
   // If a test runner is added, mount a minimal DOM and test:
-  // - Initial status is "X begins..."
-  // - Clicking cells alternates between X and O
+  // - Initial status is "Knight begins..."
+  // - Clicking cells alternates between Knight and Queen
   // - Winning detection highlights cells and locks board
   // - Reset clears state
   // ============================================================================
