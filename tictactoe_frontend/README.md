@@ -1,47 +1,47 @@
-# Astro Starter Kit: Minimal
+# Tic-Tac-Toe • Ocean Professional (Astro)
 
-```sh
-npm create astro@latest -- --template minimal
-```
+An accessible, modern Tic-Tac-Toe web app built with Astro. Styled with the Ocean Professional theme (blue primary with amber accents), featuring a centered 3x3 grid, live status, and reset button.
 
-[![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/withastro/astro/tree/latest/examples/minimal)
-[![Open with CodeSandbox](https://assets.codesandbox.io/github/button-edit-lime.svg)](https://codesandbox.io/p/sandbox/github/withastro/astro/tree/latest/examples/minimal)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/withastro/astro?devcontainer_path=.devcontainer/minimal/devcontainer.json)
+Features
+- Centered 3×3 clickable board using accessible buttons
+- Alternate turns between X and O
+- Status shows whose turn, winner, or draw (aria-live="polite")
+- Reset button clears the board
+- Ocean Professional theme: subtle shadows, rounded cards, gradient accents
+- Works entirely client-side (no external services or environment variables)
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Quick Start
+1. Install dependencies:
+   npm install
+2. Start dev server:
+   npm run dev
+   The app runs on http://localhost:3000 (configured in astro.config.mjs)
+3. Build & preview:
+   npm run build
+   npm run preview
 
-## 🚀 Project Structure
+File Structure
+- src/pages/index.astro — Entry page using the TicTacToe component
+- src/components/TicTacToe.astro — Interactive island with board logic
+- src/styles/theme.css — Ocean Professional theme styles used by the components
+- src/layouts/Layout.astro — App shell, metadata, and theme toggle
 
-Inside of your Astro project, you'll see the following folders and files:
+Accessibility
+- Each cell is a button with an aria-label indicating position and content
+- Status region has role="status" and aria-live="polite"
+- Keyboard support: Enter/Space activate focused cells
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
-```
+Notes on Compliance Template
+- This is a client-only game with no persistence or critical records.
+- GxP-related comments and structure are included as placeholders for potential future regulated expansions (no audit trail or signatures implemented since not applicable here).
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
+Testing (Placeholder)
+- This starter does not include a test runner.
+- If you add one, consider tests for:
+  - Initial status and board rendering
+  - Turn alternation and move validation
+  - Winner detection and draw handling
+  - Reset functionality
 
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+License
+MIT

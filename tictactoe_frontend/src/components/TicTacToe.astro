@@ -1,0 +1,256 @@
+---
+/*
+============================================================================
+REQUIREMENT TRACEABILITY
+============================================================================
+Requirement ID: REQ-TTT-001
+User Story: As a user, I want to play Tic-Tac-Toe in my browser with a clean modern theme.
+Acceptance Criteria:
+- Centered 3x3 grid of clickable cells
+- Alternating X/O turns, status text shows state or winner/draw
+- Reset button clears board/status
+- Accessible: buttons with aria-labels, aria-live status
+- Ocean Professional theme styling
+GxP Impact: NO - client-only game; no persistence, no critical records.
+Risk Level: LOW
+Validation Protocol: N/A (no backend persistence)
+============================================================================
+*/
+import "../styles/theme.css";
+---
+<section
+  class="container-center"
+  aria-labelledby="game-title"
+  data-component="tic-tac-toe"
+>
+  <div class="wrapper card" style="padding: 20px;">
+    <header class="header">
+      <div>
+        <h1 id="game-title" style="margin:0; font-size:1.25rem;">Tic-Tac-Toe</h1>
+        <p class="helper" id="game-subtitle">Ocean Professional theme • Local play</p>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite">Initializing…</div>
+    </header>
+
+    <div
+      id="board"
+      class="grid"
+      role="grid"
+      aria-label="Tic-Tac-Toe board"
+      aria-describedby="game-subtitle"
+      data-testid="ttt-board"
+    >
+      <!-- 9 interactive cells as buttons -->
+      {Array.from({ length: 9 }).map((_, i) => (
+        <button
+          type="button"
+          class="cell"
+          role="gridcell"
+          aria-label={`Cell ${i + 1}`}
+          data-index={i}
+          data-testid={`cell-${i}`}
+        ></button>
+      ))}
+    </div>
+
+    <footer class="footer">
+      <div id="turn-indicator" class="badge turn-x" aria-live="polite" data-testid="turn-badge">
+        Turn: X
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button type="button" id="reset" class="btn btn-primary" data-testid="reset-btn" aria-label="Reset game">
+          Reset
+        </button>
+      </div>
+    </footer>
+  </div>
+</section>
+
+<script>
+  // ============================================================================
+  // IMPORTS AND DEPENDENCIES
+  // None required; vanilla JS for client island behavior.
+  // ============================================================================
+
+  // ============================================================================
+  // FEATURE IMPLEMENTATION
+  // ============================================================================
+  // Function: initTicTacToe
+  // Purpose: Initialize board state, register handlers, manage game play.
+  // GxP Critical: No (client-only UI; no data persistence)
+  // Parameters: None
+  // Returns: void
+  // Throws: None expected; defensive checks included
+  // Audit: Not applicable; placeholder comments included for future integration.
+  // ============================================================================
+  function initTicTacToe() {
+    const statusEl = document.getElementById('status');
+    const boardEl = document.getElementById('board');
+    const resetBtn = document.getElementById('reset');
+    const turnBadge = document.getElementById('turn-indicator');
+
+    /** Internal board state represented as an array of 9 cells: 'X' | 'O' | '' */
+    let board = Array(9).fill('');
+    /** Current player; starts with 'X' */
+    let player = 'X';
+    /** Whether the game is over (win or draw) */
+    let gameOver = false;
+
+    const winLines = [
+      [0,1,2],[3,4,5],[6,7,8], // rows
+      [0,3,6],[1,4,7],[2,5,8], // cols
+      [0,4,8],[2,4,6]          // diags
+    ];
+
+    // PUBLIC_INTERFACE
+    /** Updates the status text with current game state */
+    function updateStatus() {
+      /** This aria-live region is the user-facing status line */
+      if (gameOver) return;
+      statusEl.textContent = `Next turn: ${player}`;
+      updateTurnBadge();
+    }
+
+    /** Update the colored turn badge */
+    function updateTurnBadge() {
+      if (!turnBadge) return;
+      turnBadge.textContent = `Turn: ${player}`;
+      turnBadge.classList.toggle('turn-x', player === 'X');
+      turnBadge.classList.toggle('turn-o', player === 'O');
+    }
+
+    // PUBLIC_INTERFACE
+    /** Check for winner or draw; return { winner: 'X'|'O'|null, line?: number[] } */
+    function getWinnerState() {
+      for (const line of winLines) {
+        const [a, b, c] = line;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return { winner: board[a], line };
+        }
+      }
+      const isDraw = board.every((cell) => cell !== '');
+      return { winner: null, draw: isDraw };
+    }
+
+    /** Highlight a winning line on the UI */
+    function highlightWin(line) {
+      if (!line) return;
+      line.forEach((idx) => {
+        const btn = boardEl.querySelector(`[data-index="${idx}"]`);
+        if (btn) btn.classList.add('winning');
+      });
+    }
+
+    /** Render board array -> DOM cells */
+    function render() {
+      const cells = boardEl.querySelectorAll('.cell');
+      cells.forEach((btn, idx) => {
+        const val = board[idx] || '';
+        btn.textContent = val;
+        btn.setAttribute('aria-label', `Cell ${idx + 1}${val ? `, ${val}` : ''}`);
+        btn.disabled = !!val || gameOver;
+      });
+    }
+
+    /** Handle a click on a cell index */
+    function handleMove(index) {
+      if (gameOver) return;
+      if (index < 0 || index > 8) return;
+      if (board[index] !== '') return; // occupied
+
+      // Input validation: only 'X' or 'O'
+      if (player !== 'X' && player !== 'O') {
+        // Defensive: reset to X if corrupted
+        player = 'X';
+      }
+
+      board[index] = player;
+      render();
+
+      const state = getWinnerState();
+      if (state.winner) {
+        gameOver = true;
+        statusEl.textContent = `Winner: ${state.winner} 🎉`;
+        highlightWin(state.line);
+        // Placeholder: Audit trail hook could be inserted here in a regulated system.
+        return;
+      }
+      if (state.draw) {
+        gameOver = true;
+        statusEl.textContent = 'Draw 🤝';
+        return;
+      }
+      // Switch player
+      player = player === 'X' ? 'O' : 'X';
+      updateStatus();
+    }
+
+    /** Reset the game to initial state */
+    function resetGame() {
+      board = Array(9).fill('');
+      player = 'X';
+      gameOver = false;
+      statusEl.textContent = 'Game reset. X begins.';
+      const cells = boardEl.querySelectorAll('.cell');
+      cells.forEach((btn) => btn.classList.remove('winning'));
+      render();
+      updateTurnBadge();
+    }
+
+    // Register cell click handlers
+    boardEl.addEventListener('click', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (target.classList.contains('cell')) {
+        const idxAttr = target.getAttribute('data-index');
+        const idx = Number(idxAttr);
+        if (!Number.isNaN(idx)) {
+          handleMove(idx);
+        }
+      }
+    });
+
+    // Keyboard support: Enter/Space activate focused cell
+    boardEl.addEventListener('keydown', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement)) return;
+      if (!target.classList.contains('cell')) return;
+      const key = e.key;
+      if (key === 'Enter' || key === ' ') {
+        e.preventDefault();
+        const idx = Number(target.getAttribute('data-index'));
+        if (!Number.isNaN(idx)) handleMove(idx);
+      }
+    });
+
+    // Reset button
+    resetBtn?.addEventListener('click', resetGame);
+
+    // Initialize UI
+    statusEl.textContent = 'X begins. Make your move!';
+    render();
+    updateTurnBadge();
+  }
+
+  // Initialize after DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTicTacToe);
+  } else {
+    initTicTacToe();
+  }
+
+  // ============================================================================
+  // VALIDATION REQUIREMENTS (Placeholders for future regulated expansions)
+  // - Input validation already ensures move indices 0..8 and player values X|O
+  // - No persistence; no data integrity risk in this client-only app
+  // ============================================================================
+
+  // ============================================================================
+  // UNIT TESTS (Placeholder notes)
+  // If a test runner is added, mount a minimal DOM and test:
+  // - Initial status is "X begins..."
+  // - Clicking cells alternates between X and O
+  // - Winning detection highlights cells and locks board
+  // - Reset clears state
+  // ============================================================================
+</script>
